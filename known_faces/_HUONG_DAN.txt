@@ -1,0 +1,11 @@
+THU MUC NAY CHUA DU LIEU KHUON MAT (cho ban OpenCV LBPH).
+
+Cach dung (khuyen nghi - chinh xac hon):
+    Chay tu thu muc cha:  python enroll_face.py an
+    -> se tao  known_faces/an/001.jpg ... 040.jpg  tu webcam.
+
+Hoac (nhanh, kem chinh xac hon): bo 1 anh chan dung ro mat vao day,
+ten file = ten nguoi, vi du:  known_faces/an.jpg
+
+Co the dang ky nhieu nguoi (moi nguoi 1 thu muc hoac 1 anh).
+File _HUONG_DAN.txt nay khong anh huong gi, co the xoa.

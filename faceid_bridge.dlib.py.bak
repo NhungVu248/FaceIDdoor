@@ -1,0 +1,132 @@
+"""
+CAU NOI FaceID -> KHOA CUA (Arduino)
+------------------------------------
+- Nhan dien khuon mat qua webcam (thu vien face_recognition)
+- Khi nhan dung mat -> gui ky tu 'F' qua Serial toi Arduino
+  (mo phong Wokwi qua RFC2217, hoac board that qua cong COM)
+
+CAI DAT:
+    pip install opencv-python pyserial numpy
+    pip install face_recognition        # can CMake + build tools (xem README)
+
+DANG KY KHUON MAT:
+    Tao thu muc  known_faces/  va bo anh chan dung vao, ten file = ten nguoi
+    Vi du:  known_faces/an.jpg , known_faces/binh.png
+
+CHAY:
+    GIAI DOAN 1 (Wokwi VS Code):  PORT = "rfc2217://localhost:4000"
+    GIAI DOAN 2 (phan cung that):  PORT = "COM5"  (Windows) hoac "/dev/ttyUSB0" (Linux)
+"""
+
+import os
+import time
+import glob
+import cv2
+import numpy as np
+import face_recognition
+import serial
+
+# ---------------- CAU HINH ----------------
+PORT          = "rfc2217://localhost:4000"   # <-- Phase 2: doi sang "COM5" / "/dev/ttyUSB0"
+BAUD          = 115200
+KNOWN_DIR     = "known_faces"
+TOLERANCE     = 0.45     # nho hon = chat hon (0.40 - 0.50 hop ly)
+REQUIRED_HITS = 5        # so khung hinh khop lien tiep moi mo (chong nhan nham)
+COOLDOWN      = 8        # giay nghi sau moi lan mo
+
+
+def load_known_faces(folder):
+    """Nap tat ca khuon mat da dang ky tu thu muc."""
+    encodings, names = [], []
+    for path in glob.glob(os.path.join(folder, "*")):
+        try:
+            img = face_recognition.load_image_file(path)
+            enc = face_recognition.face_encodings(img)
+            if enc:
+                encodings.append(enc[0])
+                names.append(os.path.splitext(os.path.basename(path))[0])
+                print(f"[+] Da nap: {names[-1]}")
+            else:
+                print(f"[!] Khong tim thay mat trong: {path}")
+        except Exception as e:
+            print(f"[!] Loi doc {path}: {e}")
+    return encodings, names
+
+
+def open_serial(port, baud):
+    """Mo cong Serial: ho tro ca RFC2217 (Wokwi) lan cong COM that."""
+    if port.startswith("rfc2217://"):
+        return serial.serial_for_url(port, baudrate=baud, timeout=0)
+    return serial.Serial(port, baud, timeout=0)
+
+
+def main():
+    known_enc, known_names = load_known_faces(KNOWN_DIR)
+    if not known_enc:
+        print("Chua co khuon mat dang ky. Hay them anh vao thu muc 'known_faces/'.")
+        return
+
+    ser = open_serial(PORT, BAUD)
+    print(f"[OK] Da ket noi Arduino qua {PORT}")
+    time.sleep(2)
+
+    cap = cv2.VideoCapture(0)
+    hits = 0
+    last_unlock = 0.0
+
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            print("Khong doc duoc webcam.")
+            break
+
+        # Doc nhat ky tu Arduino (neu co)
+        try:
+            line = ser.readline().decode(errors="ignore").strip()
+            if line:
+                print("ARDUINO >>", line)
+        except Exception:
+            pass
+
+        # Thu nho de xu ly nhanh hon
+        small = cv2.resize(frame, (0, 0), fx=0.25, fy=0.25)
+        rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
+
+        locs = face_recognition.face_locations(rgb)
+        encs = face_recognition.face_encodings(rgb, locs)
+
+        matched_name = None
+        for enc, loc in zip(encs, locs):
+            dists = face_recognition.face_distance(known_enc, enc)
+            if len(dists) == 0:
+                continue
+            best = int(np.argmin(dists))
+            if dists[best] <= TOLERANCE:
+                matched_name = known_names[best]
+                top, right, bottom, left = [v * 4 for v in loc]   # ve lai tren khung goc
+                cv2.rectangle(frame, (left, top), (right, bottom), (0, 255, 0), 2)
+                cv2.putText(frame, matched_name, (left, top - 10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+
+        now = time.time()
+        if matched_name and (now - last_unlock > COOLDOWN):
+            hits += 1
+            if hits >= REQUIRED_HITS:
+                ser.write(b'F')                          # gui lenh mo khoa
+                print(f"[UNLOCK] Khuon mat: {matched_name} -> gui 'F'")
+                last_unlock = now
+                hits = 0
+        else:
+            hits = 0
+
+        cv2.imshow("FaceID - Smart Lock (nhan 'q' de thoat)", frame)
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+
+    cap.release()
+    cv2.destroyAllWindows()
+    ser.close()
+
+
+if __name__ == "__main__":
+    main()

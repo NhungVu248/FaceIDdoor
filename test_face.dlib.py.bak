@@ -1,0 +1,81 @@
+"""
+TEST FaceID (doc lap - KHONG can Arduino/Wokwi)
+-----------------------------------------------
+Muc dich: kiem tra webcam co nhan dung mat ban khong, va tinh chinh nguong TOLERANCE.
+
+CAI DAT:
+    pip install opencv-python numpy face_recognition
+
+DANG KY KHUON MAT:
+    Tao thu muc  known_faces/  (cung cho voi file nay)
+    Bo anh chan dung ro mat vao, ten file = ten nguoi. Vi du: known_faces/an.jpg
+
+CHAY:
+    python test_face.py        (nhan 'q' de thoat)
+
+Doc ket qua:
+    - Khung XANH + ten  = nhan ra (dist <= TOLERANCE)
+    - Khung DO + "Khong ro" = khong khop
+    - Console in dist moi khung: dist cang nho cang giong. Dung de chinh TOLERANCE.
+"""
+
+import os
+import glob
+import cv2
+import numpy as np
+import face_recognition
+
+KNOWN_DIR = "known_faces"
+TOLERANCE = 0.45        # nho hon = chat hon. Chinh theo dist ban thay tren console.
+
+# ---------- Nap khuon mat da dang ky ----------
+known_enc, known_names = [], []
+for path in glob.glob(os.path.join(KNOWN_DIR, "*")):
+    img = face_recognition.load_image_file(path)
+    enc = face_recognition.face_encodings(img)
+    if enc:
+        known_enc.append(enc[0])
+        known_names.append(os.path.splitext(os.path.basename(path))[0])
+        print("[+] Da nap:", known_names[-1])
+    else:
+        print("[!] Khong thay mat trong:", path)
+
+if not known_enc:
+    print("Chua co anh hop le trong thu muc 'known_faces/'. Hay them anh chan dung ro mat.")
+    raise SystemExit
+
+# ---------- Mo webcam ----------
+cap = cv2.VideoCapture(0)
+print("Dang chay... dua mat truoc webcam. Nhan 'q' de thoat.")
+
+while True:
+    ok, frame = cap.read()
+    if not ok:
+        print("Khong doc duoc webcam (thu doi VideoCapture(0) thanh 1).")
+        break
+
+    small = cv2.resize(frame, (0, 0), fx=0.25, fy=0.25)
+    rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
+
+    locs = face_recognition.face_locations(rgb)
+    encs = face_recognition.face_encodings(rgb, locs)
+
+    for enc, loc in zip(encs, locs):
+        dists = face_recognition.face_distance(known_enc, enc)
+        best = int(np.argmin(dists))
+        d = dists[best]
+        name = known_names[best] if d <= TOLERANCE else "Khong ro"
+        color = (0, 255, 0) if d <= TOLERANCE else (0, 0, 255)
+
+        top, right, bottom, left = [v * 4 for v in loc]
+        cv2.rectangle(frame, (left, top), (right, bottom), color, 2)
+        cv2.putText(frame, f"{name} ({d:.2f})", (left, top - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, color, 2)
+        print(f"{name:12s} dist={d:.3f}")
+
+    cv2.imshow("Test FaceID - nhan 'q' de thoat", frame)
+    if cv2.waitKey(1) & 0xFF == ord('q'):
+        break
+
+cap.release()
+cv2.destroyAllWindows()

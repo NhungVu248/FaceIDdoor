@@ -1,0 +1,11 @@
+# Cau hinh Wokwi cho VS Code (GIAI DOAN 1 - mo phong)
+# Mo cong serial ao chuan RFC2217 tren port 4000 de Python (faceid_bridge.py) ket noi.
+#
+# Luu y: phai BIEN DICH sketch.ino truoc (vd bang Arduino CLI / extension Arduino)
+# de tao file .hex va .elf, roi sua duong dan ben duoi cho dung voi may ban.
+
+[wokwi]
+version = 1
+firmware = 'build/sketch.ino.hex'
+elf = 'build/sketch.ino.elf'
+rfc2217ServerPort = 4000
