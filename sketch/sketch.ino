@@ -135,7 +135,11 @@ void setup() {
   pinMode(BUZZER, OUTPUT);
 
   rtcOK = rtc.begin();
-  if (rtcOK && !rtc.isrunning()) rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+  if (rtcOK) {
+    // Luon adjust lan dau de dam bao dong ho chay (Wokwi khoi tao DS1307 o trang thai halted)
+    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+  }
+  Serial.print("TIME:INIT rtc="); Serial.println(rtcOK ? "OK" : "FAIL");
 
   loadPIN();
   if (EEPROM.read(EE_MAGIC_UID) != MAGIC_UID_V) {
@@ -175,23 +179,38 @@ void showIdle() {
 
 // ---------- Time helpers ----------
 String nowStr() {
-  if (!rtcOK) return "";
-  DateTime n = rtc.now();
+  if (rtcOK) {
+    DateTime n = rtc.now();
+    // Neu RTC tra ve gia tri hop le (nam >= 2020)
+    if (n.year() >= 2020) {
+      char buf[20];
+      snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d:%02d",
+               n.year(), n.month(), n.day(), n.hour(), n.minute(), n.second());
+      return String(buf);
+    }
+  }
+  // Fallback: uptime (giay tu khi bat may) - vd "uptime 42s"
   char buf[20];
-  snprintf(buf, sizeof(buf), "%04d-%02d-%02d %02d:%02d:%02d",
-           n.year(), n.month(), n.day(), n.hour(), n.minute(), n.second());
+  snprintf(buf, sizeof(buf), "uptime %lus", millis() / 1000);
   return String(buf);
 }
 String nowHM() {
-  if (!rtcOK) return "--:--";
-  DateTime n = rtc.now();
+  if (rtcOK) {
+    DateTime n = rtc.now();
+    if (n.year() >= 2020) {
+      char buf[6];
+      snprintf(buf, sizeof(buf), "%02d:%02d", n.hour(), n.minute());
+      return String(buf);
+    }
+  }
+  // Fallback: phut:giay tu khi bat may
+  unsigned long s = millis() / 1000;
   char buf[6];
-  snprintf(buf, sizeof(buf), "%02d:%02d", n.hour(), n.minute());
+  snprintf(buf, sizeof(buf), "%02lu:%02lu", (s / 60) % 100, s % 60);
   return String(buf);
 }
 void logTime() {
-  String t = nowStr();
-  if (t.length()) { Serial.print("TIME:"); Serial.println(t); }
+  Serial.print("TIME:"); Serial.println(nowStr());
 }
 
 // ---------- Buzzer ----------

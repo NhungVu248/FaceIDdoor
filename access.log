@@ -1,0 +1,13 @@
+[2026-07-02 22:24:54] START bridge connected=rfc2217://localhost:4000
+[2026-07-02 22:25:24] LIVENESS yeu cau chop mat cho 'vu hong nhung'
+[2026-07-02 22:25:39] LIVENESS yeu cau chop mat cho 'vu hong nhung'
+[2026-07-02 22:25:50] LIVENESS yeu cau chop mat cho 'vu hong nhung'
+[2026-07-02 22:25:50] UNLOCK_SENT face='vu hong nhung' blinks=1
+[2026-07-02 22:25:50] ARDUINO TIME:2026-07-02 22:19:46
+[2026-07-02 22:25:50] ARDUINO LOG:UNLOCK:FACE:vu hong nhung
+[2026-07-02 22:25:59] LIVENESS yeu cau chop mat cho 'vu hong nhung'
+[2026-07-02 22:26:04] UNLOCK_SENT face='vu hong nhung' blinks=1
+[2026-07-02 22:26:04] ARDUINO TIME:2026-07-02 22:20:00
+[2026-07-02 22:26:04] ARDUINO LOG:UNLOCK:FACE:vu hong nhung
+[2026-07-02 22:26:12] LIVENESS yeu cau chop mat cho 'vu hong nhung'
+[2026-07-02 22:26:16] STOP bridge
