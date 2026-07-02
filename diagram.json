@@ -1,50 +1,60 @@
 {
   "version": 1,
-  "author": "Bai tap lon He nhung",
+  "author": "Bai tap lon He nhung - FaceID Door",
   "editor": "wokwi",
   "parts": [
-    { "type": "wokwi-arduino-uno", "id": "uno", "top": 0, "left": 0, "attrs": {} },
-    { "type": "board-mfrc522", "id": "rfid1", "top": -180, "left": 250, "attrs": {} },
-    { "type": "wokwi-lcd1602", "id": "lcd1", "top": -200, "left": -120, "attrs": { "pins": "i2c" } },
-    { "type": "wokwi-membrane-keypad", "id": "keypad1", "top": 120, "left": 250, "attrs": {} },
-    { "type": "wokwi-servo", "id": "servo1", "top": 180, "left": -180, "attrs": {} },
-    { "type": "wokwi-led", "id": "ledG", "top": 40, "left": -230, "attrs": { "color": "green" } },
-    { "type": "wokwi-led", "id": "ledR", "top": 110, "left": -230, "attrs": { "color": "red" } },
-    { "type": "wokwi-resistor", "id": "rG", "top": 40, "left": -290, "attrs": { "value": "220" } },
-    { "type": "wokwi-resistor", "id": "rR", "top": 110, "left": -290, "attrs": { "value": "220" } }
+    { "type": "wokwi-arduino-uno", "id": "uno", "top": 100, "left": -300, "attrs": {} },
+    { "type": "wokwi-breadboard-half", "id": "bb", "top": 100, "left": 200, "attrs": {} },
+
+    { "type": "board-mfrc522", "id": "rfid1", "top": -150, "left": 250, "attrs": {} },
+    { "type": "wokwi-lcd1602", "id": "lcd1", "top": -180, "left": -130, "attrs": { "pins": "i2c" } },
+    { "type": "wokwi-ds1307", "id": "rtc1", "top": -170, "left": 480, "attrs": {} },
+    { "type": "wokwi-membrane-keypad", "id": "keypad1", "top": 280, "left": 250, "attrs": {} },
+    { "type": "wokwi-servo", "id": "servo1", "top": 360, "left": -260, "attrs": {} },
+    { "type": "wokwi-buzzer", "id": "bz1", "top": 220, "left": 600, "attrs": { "volume": "0.1" } },
+
+    { "type": "wokwi-led", "id": "ledG", "top": 100, "left": 600, "attrs": { "color": "green" } },
+    { "type": "wokwi-resistor", "id": "rG", "top": 160, "left": 600, "attrs": { "value": "220" } }
   ],
   "connections": [
+    [ "uno:5V",  "bb:tp.1", "red",   [ "v0", "h0" ] ],
+    [ "uno:GND.2", "bb:bn.1", "black", [ "v0", "h0" ] ],
+    [ "uno:3.3V", "rfid1:3.3V", "orange", [] ],
     [ "uno:GND.1", "rfid1:GND", "black", [] ],
-    [ "uno:3.3V", "rfid1:3.3V", "red", [] ],
-    [ "uno:9", "rfid1:RST", "green", [] ],
-    [ "uno:10", "rfid1:SDA", "yellow", [] ],
-    [ "uno:11", "rfid1:MOSI", "blue", [] ],
-    [ "uno:12", "rfid1:MISO", "purple", [] ],
-    [ "uno:13", "rfid1:SCK", "orange", [] ],
+    [ "uno:9",   "rfid1:RST",  "green",  [] ],
+    [ "uno:10",  "rfid1:SDA",  "yellow", [] ],
+    [ "uno:11",  "rfid1:MOSI", "blue",   [] ],
+    [ "uno:12",  "rfid1:MISO", "purple", [] ],
+    [ "uno:13",  "rfid1:SCK",  "orange", [] ],
 
-    [ "uno:A4", "lcd1:SDA", "green", [] ],
-    [ "uno:A5", "lcd1:SCL", "yellow", [] ],
-    [ "uno:5V", "lcd1:VCC", "red", [] ],
-    [ "uno:GND.2", "lcd1:GND", "black", [] ],
+    [ "uno:A4",  "lcd1:SDA", "green",  [] ],
+    [ "uno:A5",  "lcd1:SCL", "yellow", [] ],
+    [ "uno:5V",  "lcd1:VCC", "red",    [] ],
+    [ "uno:GND.2", "lcd1:GND", "black",  [] ],
+
+    [ "uno:A4",  "rtc1:SDA", "green",  [] ],
+    [ "uno:A5",  "rtc1:SCL", "yellow", [] ],
+    [ "uno:5V",  "rtc1:5V",  "red",    [] ],
+    [ "uno:GND.2", "rtc1:GND", "black",  [] ],
 
     [ "uno:2", "keypad1:R1", "green", [] ],
     [ "uno:3", "keypad1:R2", "green", [] ],
     [ "uno:4", "keypad1:R3", "green", [] ],
     [ "uno:5", "keypad1:R4", "green", [] ],
-    [ "uno:6", "keypad1:C1", "blue", [] ],
-    [ "uno:7", "keypad1:C2", "blue", [] ],
-    [ "uno:8", "keypad1:C3", "blue", [] ],
-    [ "uno:A0", "keypad1:C4", "blue", [] ],
+    [ "uno:6", "keypad1:C1", "blue",  [] ],
+    [ "uno:7", "keypad1:C2", "blue",  [] ],
+    [ "uno:8", "keypad1:C3", "blue",  [] ],
+    [ "uno:A0", "keypad1:C4", "blue",  [] ],
 
     [ "uno:A1", "servo1:PWM", "orange", [] ],
-    [ "uno:5V", "servo1:V+", "red", [] ],
+    [ "uno:5V", "servo1:V+",  "red",    [] ],
     [ "uno:GND.3", "servo1:GND", "black", [] ],
 
-    [ "uno:A2", "rG:1", "green", [] ],
-    [ "rG:2", "ledG:A", "green", [] ],
+    [ "uno:A2", "rG:1",   "green", [] ],
+    [ "rG:2",   "ledG:A", "green", [] ],
     [ "ledG:C", "uno:GND.1", "black", [] ],
-    [ "uno:A3", "rR:1", "red", [] ],
-    [ "rR:2", "ledR:A", "red", [] ],
-    [ "ledR:C", "uno:GND.2", "black", [] ]
+
+    [ "uno:A3",  "bz1:1",   "magenta", [] ],
+    [ "bz1:2",   "uno:GND.3", "black",  [] ]
   ]
 }

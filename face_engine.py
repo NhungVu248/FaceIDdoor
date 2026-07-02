@@ -22,7 +22,8 @@ import numpy as np
 
 KNOWN_DIR  = "known_faces"
 FACE_SIZE  = (200, 200)                                   # kich thuoc chuan hoa khuon mat
-CASCADE_PATH = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+CASCADE_PATH     = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+EYE_CASCADE_PATH = cv2.data.haarcascades + "haarcascade_eye_tree_eyeglasses.xml"
 IMG_EXT    = (".jpg", ".jpeg", ".png", ".bmp")
 
 
@@ -43,6 +44,62 @@ def get_detector():
     if det.empty():
         raise RuntimeError("Khong nap duoc Haar cascade: " + CASCADE_PATH)
     return det
+
+
+def get_eye_detector():
+    """Bo phat hien mat (cho liveness chop mat). Co san trong OpenCV."""
+    det = cv2.CascadeClassifier(EYE_CASCADE_PATH)
+    if det.empty():
+        raise RuntimeError("Khong nap duoc eye cascade: " + EYE_CASCADE_PATH)
+    return det
+
+
+class BlinkDetector:
+    """
+    Phat hien chop mat bang Haar eye cascade (KHONG can dlib/mediapipe).
+    Y tuong: trong vung khuon mat (nua tren), dem so mat phat hien duoc moi khung.
+      - 'mat mo'   = phat hien >= 1 mat
+      - 'mat dong' = lien tiep CLOSED_FRAMES_TO_TRIGGER khung khong thay mat
+      - 1 cai 'chop' = chuyen tu mo -> dong -> mo trong tong cong < BLINK_MAX_FRAMES
+    Anh in/anh tu dien thoai khong chop -> blink_count = 0 -> KHONG mo khoa.
+    """
+    CLOSED_FRAMES_TO_TRIGGER = 2     # >=2 khung khong thay mat = nham mat
+    BLINK_MAX_FRAMES         = 8     # tong khung chop mat khong qua 8 (~0.3s)
+
+    def __init__(self):
+        self.eye_det = get_eye_detector()
+        self.reset()
+
+    def reset(self):
+        self.state = "OPEN"              # OPEN / CLOSED
+        self.closed_count = 0
+        self.blink_count = 0
+        self.frames_in_blink = 0
+
+    def update(self, gray_face_roi):
+        """Cap nhat 1 khung. Tra ve (eyes_open: bool, blink_count: int)."""
+        # Chi xet nua tren khuon mat de tranh nham voi mui/mieng
+        h, w = gray_face_roi.shape[:2]
+        upper = gray_face_roi[: int(h * 0.6), :]
+        eyes = self.eye_det.detectMultiScale(upper, scaleFactor=1.1, minNeighbors=5,
+                                             minSize=(int(w*0.1), int(w*0.1)))
+        eyes_open = len(eyes) >= 1
+
+        if eyes_open:
+            if self.state == "CLOSED" and self.frames_in_blink <= self.BLINK_MAX_FRAMES:
+                self.blink_count += 1                # ket thuc 1 chop hop le
+            self.state = "OPEN"
+            self.closed_count = 0
+            self.frames_in_blink = 0
+        else:
+            self.closed_count += 1
+            if self.state == "OPEN" and self.closed_count >= self.CLOSED_FRAMES_TO_TRIGGER:
+                self.state = "CLOSED"
+                self.frames_in_blink = self.closed_count
+            elif self.state == "CLOSED":
+                self.frames_in_blink += 1
+
+        return eyes_open, self.blink_count
 
 
 def detect_faces(gray, detector):

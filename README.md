@@ -46,13 +46,32 @@ Arduino UNO (sketch.ino)
 > Thư viện Arduino cần cài: **MFRC522, LiquidCrystal I2C, Keypad, Servo**.
 
 ## Giao thức Serial
-- PC → UNO: ký tự `F` = khuôn mặt hợp lệ → mở khóa.
-- UNO → PC: các dòng `LOG:UNLOCK:CARD`, `LOG:DENY:CODE`, `LOG:UID:..`, `LOG:LOCKOUT`, `LOG:PINCHANGED` (để ghi nhật ký).
+- PC → UNO: `F\n` hoặc `F:<tên>\n` (kèm tên người được nhận diện để hiện trên LCD).
+- UNO → PC: trước mỗi log ghi `TIME:YYYY-MM-DD HH:MM:SS` (từ RTC), sau đó là:
+  `LOG:UNLOCK:<src>[:tên]`, `LOG:DENY:<src>`, `LOG:UID:<uid>`,
+  `LOG:UIDADD:<uid>`, `LOG:UIDDEL:<uid>`, `LOG:UIDCLEAR`,
+  `LOG:LOCKOUT`, `LOG:PINCHANGED`, `LOG:DOORBELL`.
+- Cầu nối Python (`faceid_bridge.py`) ghi mọi sự kiện vào **`access.log`** kèm timestamp PC.
 
 ## Phím keypad
 - Chữ số + `#` = nhập & xác nhận mã PIN; `*` = xóa.
 - `A` = mở cửa từ bên trong (exit).
-- `B` = **đổi mật khẩu**: nhập mã cũ → mã mới (≥4 số) → nhập lại. Mã mới lưu **EEPROM**, không mất khi reset. Bấm `*` khi trống hoặc chờ >15s để hủy.
+- `B` = **đổi mật khẩu** (cũ → mới ≥4 số → nhập lại). Lưu **EEPROM**.
+- `C` = **quản trị thẻ RFID** (yêu cầu nhập PIN trước):
+  - `1` = thêm thẻ → quẹt thẻ mới (tối đa 8 thẻ trong EEPROM).
+  - `2` = xóa thẻ → quẹt thẻ cần xóa.
+  - `9` = xóa toàn bộ danh sách (xác nhận lại).
+  - `*` = thoát.
+- `D` = **bấm chuông cửa** (buzzer kêu 2 tông, gửi `LOG:DOORBELL`).
+
+## Báo hiệu bằng buzzer
+- Bíp ngắn cao: nhấn phím / mở khóa OK.
+- Bíp dài trầm: từ chối.
+- Hú nhiều tiếng: khóa tạm sau 3 lần sai liên tiếp.
+- 2 tông: chuông cửa.
+
+## Liveness chống ảnh in / ảnh điện thoại
+`faceid_bridge.py` chỉ gửi tín hiệu mở khóa sau khi (1) nhận diện đúng người 5 khung liên tiếp **và** (2) người đó **chớp mắt** ít nhất 1 lần trong 8 giây. Dùng Haar eye cascade có sẵn trong OpenCV — không cần thư viện thêm.
 
 ---
 
